@@ -16,6 +16,7 @@ describe('Regla 6 y recuperación: filtrarObjetos por texto', () => {
   it('encuentra con las palabras en otro orden o con espacios de más', () => {
     expect(buscar('azul chompa')).toEqual([1])
     expect(buscar('  chompa   azul ')).toEqual([1])
+    expect(buscar('chompa, azul.')).toEqual([1])
   })
   it('ignora tildes y mayúsculas, y busca también en lugar y descripción', () => {
     expect(buscar('BASQUET')).toEqual([1])
