@@ -4,9 +4,12 @@ import type { DatosNuevoObjeto, ErroresNuevoObjeto } from '../types'
 const E = TEXTOS.reportar.errores
 const entre = (texto: string, l: { min: number; max: number }) => texto.length >= l.min && texto.length <= l.max
 
-// Entrada: fecha "YYYY-MM-DD" y "hoy" · Proceso: valida formato y que no sea futura · Salida: true/false.
+// Entrada: fecha "YYYY-MM-DD" y "hoy" · Proceso: valida formato, que el día exista en el calendario
+// (Date.parse acepta "2026-02-30") y que no sea futura · Salida: true/false.
 export function esFechaValida(fecha: string, hoy: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) && !Number.isNaN(Date.parse(fecha)) && fecha <= hoy
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy) return false
+  const dia = new Date(`${fecha}T00:00:00Z`)
+  return !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 10) === fecha
 }
 
 // Entrada: foto opcional · Proceso: solo data URL de imagen o URL https, con tamaño limitado
