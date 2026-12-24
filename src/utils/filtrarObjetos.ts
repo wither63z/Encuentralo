@@ -5,13 +5,13 @@ export function normalizarTexto(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
-// Entrada: lista de objetos y filtros · Proceso: aplica texto (nombre, lugar, descripción),
-// categoría y estado · Salida: nueva lista con los objetos que cumplen todo.
+// Entrada: lista de objetos y filtros · Proceso: aplica texto (nombre, lugar, descripción;
+// cada palabra en cualquier orden), categoría y estado · Salida: objetos que cumplen todo.
 export function filtrarObjetos(objetos: readonly Objeto[], filtros: FiltrosObjetos): Objeto[] {
-  const buscado = normalizarTexto(filtros.texto)
+  const palabras = normalizarTexto(filtros.texto).split(/[^a-z0-9]+/).filter((p) => p !== '')
   return objetos.filter((objeto) => {
     const textoObjeto = normalizarTexto(`${objeto.nombre} ${objeto.lugar} ${objeto.descripcion}`)
-    const coincideTexto = buscado === '' || textoObjeto.includes(buscado)
+    const coincideTexto = palabras.every((palabra) => textoObjeto.includes(palabra))
     const coincideCategoria = filtros.categoria === 'Todas' || objeto.categoria === filtros.categoria
     const coincideEstado = filtros.estado === 'Todos' || objeto.estado === filtros.estado
     return coincideTexto && coincideCategoria && coincideEstado
