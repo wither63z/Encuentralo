@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Boton, Navbar } from './components'
 import { TEXTOS } from './config'
 import { BotonReportar, ControlesSesion, PuertaSesion, PaginaInspector, PaginaQuePerdiste, PaginaReportar, useEsProfesor } from './features'
-import { useNavegacion } from './hooks'
+import { useModoRespaldo, useNavegacion } from './hooks'
 import {
   PaginaConfirmacion, PaginaDetalle, PaginaInicio, PaginaListado, PaginaLogin, PaginaReclamo,
 } from './pages'
@@ -15,6 +15,7 @@ export default function App() {
   const { vista, irA, volver } = useNavegacion()
   const [mensajeResultado, setMensajeResultado] = useState<string | undefined>()
   const esProfesor = useEsProfesor()
+  const modoRespaldo = useModoRespaldo()
 
   function irAReclamo(id: number) {
     irA(servicioAuth.estaAutenticado() ? { tipo: 'reclamo', id } : { tipo: 'login' })
@@ -29,6 +30,9 @@ export default function App() {
     <PuertaSesion>
     <div className="min-h-dvh bg-fondo text-texto">
       <Navbar vistaActual={vista} onIr={irA} extra={<ControlesSesion />} />
+      {modoRespaldo && (
+        <p role="status" className="border-b border-alerta bg-superficie px-4 py-2 text-center text-sm">{TEXTOS.app.respaldo}</p>
+      )}
       <main id="contenido-principal" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6 outline-none">
         {renderizarVista(vista)}
       </main>

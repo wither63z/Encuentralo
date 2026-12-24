@@ -7,6 +7,7 @@ export const TEXTOS = {
     nombre: 'Encuéntralo',
     lema: 'Objetos perdidos · Técnico Salesiano',
     aviso: 'Proyecto de práctica con datos ficticios.',
+    respaldo: 'Sin conexión con la base: estás viendo datos de demostración y los cambios se guardan solo en este dispositivo.',
     explicacion:
       'Revisa los objetos perdidos y encontrados de tu colegio. Si encuentras el tuyo, haz un reclamo en pocos pasos.',
   },

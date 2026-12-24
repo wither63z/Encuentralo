@@ -1,5 +1,5 @@
 export type { RepositorioObjetos } from './RepositorioObjetos'
-export { obtenerRepositorio } from './obtenerRepositorio'
+export { obtenerRepositorio, suscribirRespaldo, usandoRespaldo } from './obtenerRepositorio'
 export { restablecerDatosDemo } from './repositorioMock'
 export { servicioAuth } from './servicioAuth'
 export { comprimirFoto } from './fotos'
