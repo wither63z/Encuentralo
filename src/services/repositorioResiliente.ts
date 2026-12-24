@@ -21,7 +21,9 @@ export function crearRepositorioConRespaldo(
 ): RepositorioConRespaldo {
   let fuente: Fuente = 'pendiente'
   const oyentes = new Set<() => void>()
-  const actual = (): RepositorioObjetos => (fuente === 'respaldo' ? respaldo : principal)
+  // Se lee con una función porque otra lectura puede cambiar la fuente mientras esta espera.
+  const fuenteActual = (): Fuente => fuente
+  const actual = (): RepositorioObjetos => (fuenteActual() === 'respaldo' ? respaldo : principal)
 
   function fijar(nueva: Fuente): void {
     if (fuente !== 'pendiente') return
@@ -29,25 +31,28 @@ export function crearRepositorioConRespaldo(
     if (nueva === 'respaldo') oyentes.forEach((avisar) => avisar())
   }
 
-  // Entrada: una lectura · Proceso: la primera decide la fuente; las demás usan la ya elegida
-  // Salida: el resultado, o el error del principal si ya se estaba usando.
+  // Entrada: una lectura · Proceso: la primera que termina decide la fuente; si otra lectura
+  // simultánea ya eligió, se respeta esa elección · Salida: datos de UNA sola fuente o error.
   async function leer<T>(operacion: (repo: RepositorioObjetos) => Promise<T>): Promise<T> {
     if (fuente !== 'pendiente') return operacion(actual())
     try {
       const resultado = await operacion(principal)
+      if (fuenteActual() === 'respaldo') return operacion(respaldo)
       fijar('principal')
       return resultado
-    } catch {
+    } catch (error) {
+      if (fuenteActual() === 'principal') throw error
       fijar('respaldo')
-      return operacion(actual())
+      return operacion(respaldo)
     }
   }
 
   const repositorio: RepositorioObjetos = {
     listar: () => leer((r) => r.listar()),
     obtener: (id) => leer((r) => r.obtener(id)),
-    listarReclamos: () => leer((r) => r.listarReclamos()),
-    // Las escrituras nunca deciden la fuente: van a la ya elegida (o al principal).
+    // listarReclamos nunca lanza error (devuelve [] si falla), así que no puede decidir la fuente.
+    // Tampoco las escrituras: van a la fuente ya elegida (o al principal).
+    listarReclamos: () => actual().listarReclamos(),
     crearReclamo: (id, datos) => actual().crearReclamo(id, datos),
     marcarEntregado: (id) => actual().marcarEntregado(id),
     reportarObjeto: (datos) => actual().reportarObjeto(datos),

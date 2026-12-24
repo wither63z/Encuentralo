@@ -62,4 +62,34 @@ describe('crearRepositorioConRespaldo', () => {
     expect(base.estado.reclamos).toEqual([1])
     expect(r.usandoRespaldo()).toBe(false)
   })
+
+  it('dos lecturas a la vez: si una falla y elige el respaldo, la lenta no devuelve datos de la base', async () => {
+    const base = repoFalso('base', [objeto(1, 'Real')])
+    const local = repoFalso('local', [objeto(1, 'Demo')])
+    let soltarLenta: () => void = () => {}
+    const lenta = new Promise<void>((r) => { soltarLenta = r })
+    const listarBase = base.repo.listar
+    base.repo.listar = async () => { await lenta; return listarBase() }
+    base.repo.obtener = async () => { throw new Error('sin conexión') }
+    const r = crearRepositorioConRespaldo(base.repo, local.repo)
+    const lista = r.repositorio.listar()
+    expect((await r.repositorio.obtener(1))?.nombre).toBe('Demo')
+    soltarLenta()
+    expect((await lista)[0]?.nombre).toBe('Demo')
+    expect(await r.repositorio.crearReclamo(1, datos)).toEqual({ ok: true })
+    expect(base.estado.reclamos).toEqual([])
+  })
+
+  it('inspector sin red: listarReclamos (que nunca falla) no bloquea el respaldo de listar', async () => {
+    const base = repoFalso('base', [objeto(1, 'Real')])
+    const local = repoFalso('local', [objeto(1, 'Demo')])
+    base.estado.caido = true
+    base.repo.listarReclamos = async () => []
+    const r = crearRepositorioConRespaldo(base.repo, local.repo)
+    const [objetos, reclamos] = await Promise.all([r.repositorio.listarReclamos(), r.repositorio.listar()])
+      .then(([rec, obj]) => [obj, rec] as const)
+    expect(objetos[0]?.nombre).toBe('Demo')
+    expect(reclamos).toEqual([])
+    expect(r.usandoRespaldo()).toBe(true)
+  })
 })
