@@ -1,40 +1,26 @@
 import { USAR_MOCK } from '../config'
 import type { RepositorioObjetos } from './RepositorioObjetos'
 import { repositorioMock } from './repositorioMock'
+import { crearRepositorioConRespaldo } from './repositorioResiliente'
 import { repositorioSupabase } from './repositorioSupabase'
 
-/** true cuando Supabase falló (sin internet o caído) y la app pasó al modo demo offline. */
-let enModoRespaldo = false
+// Supabase con red de seguridad: si no responde al abrir (sin internet o base pausada), la
+// sesión entera usa los datos de demostración; si ya respondió, nunca se mezclan fuentes.
+const conRespaldo = crearRepositorioConRespaldo(repositorioSupabase, repositorioMock)
 
-// Entrada: nada · Proceso: indica si se está usando el respaldo offline · Salida: true/false.
+// Entrada: nada · Proceso: indica si la sesión usa el respaldo offline · Salida: true/false.
 export function usandoRespaldo(): boolean {
-  return enModoRespaldo
+  return !USAR_MOCK && conRespaldo.usandoRespaldo()
 }
 
-// Entrada: una operación de lectura · Proceso: la intenta en Supabase y, si falla por red,
-// cambia al mock para el resto de la sesión · Salida: el resultado de Supabase o del mock.
-async function conRespaldo<T>(operacion: (repo: RepositorioObjetos) => Promise<T>): Promise<T> {
-  if (enModoRespaldo) return operacion(repositorioMock)
-  try {
-    return await operacion(repositorioSupabase)
-  } catch {
-    enModoRespaldo = true
-    return operacion(repositorioMock)
-  }
-}
-
-// Supabase con red de seguridad: si no hay internet, la demo sigue funcionando offline.
-const repositorioResiliente: RepositorioObjetos = {
-  listar: () => conRespaldo((r) => r.listar()),
-  obtener: (id) => conRespaldo((r) => r.obtener(id)),
-  crearReclamo: (id, datos) => (enModoRespaldo ? repositorioMock : repositorioSupabase).crearReclamo(id, datos),
-  marcarEntregado: (id) => (enModoRespaldo ? repositorioMock : repositorioSupabase).marcarEntregado(id),
-  listarReclamos: () => conRespaldo((r) => r.listarReclamos()),
-  reportarObjeto: (datos) => (enModoRespaldo ? repositorioMock : repositorioSupabase).reportarObjeto(datos),
+// Entrada: función a llamar · Proceso: la registra para cuando se active el respaldo
+// Salida: función para dejar de escuchar.
+export function suscribirRespaldo(alCambiar: () => void): () => void {
+  return conRespaldo.suscribir(alCambiar)
 }
 
 // Entrada: VITE_USE_MOCK · Proceso: Factory que elige el adapter
 // Salida: mock (por defecto) o Supabase con respaldo offline automático.
 export function obtenerRepositorio(): RepositorioObjetos {
-  return USAR_MOCK ? repositorioMock : repositorioResiliente
+  return USAR_MOCK ? repositorioMock : conRespaldo.repositorio
 }
